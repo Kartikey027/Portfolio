@@ -948,3 +948,8 @@ dialog .output {
 dialog .shell .output {
   height: min(46svh, 380px);
 }
+@media (max-width: 375px) {
+  .shell .output {
+    height: 280px;
+  }
+}
