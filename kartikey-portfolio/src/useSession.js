@@ -1,3 +1,4 @@
+import { delay, end } from "./transcript";
 import { useEffect, useState, useSyncExternalStore } from "react";
 const preference = "(prefers-reduced-motion: reduce)";
 function subscribe(callback) {
@@ -12,7 +13,7 @@ export function useSession(path) {
     () => matchMedia(preference).matches,
     () => false,
   );
-  const [step, setStep] = useState(path === "/" ? 0 : 40);
+  const [step, setStep] = useState(path === "/" ? 0 : end);
   const [visible, setVisible] = useState(path !== "/");
   useEffect(() => {
     const station = document.querySelector(".station");
@@ -33,17 +34,14 @@ export function useSession(path) {
   const [history, setHistory] = useState([]);
   const [cleared, setCleared] = useState(false);
   useEffect(() => {
-    if (!visible || step >= 40 || reduced) return;
-    const timer = setTimeout(
-      () => setStep((n) => n + 1),
-      [0, 6, 22, 32].includes(step) ? 240 : 55,
-    );
+    if (!visible || step >= end || reduced) return;
+    const timer = setTimeout(() => setStep((n) => n + 1), delay(step));
     return () => clearTimeout(timer);
   }, [step, reduced, visible]);
   return {
     path,
     reduced,
-    step: reduced ? 40 : step,
+    step: reduced ? end : step,
     setStep,
     log,
     setLog,

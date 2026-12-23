@@ -1,12 +1,13 @@
 import { useRef, useEffect, useState } from "react";
 import {
+  Terminal as TerminalIcon,
   Maximize2,
   Minimize2,
   CornerDownLeft,
   ArrowUpRight,
   FastForward,
 } from "lucide-react";
-import { email, github, linkedin, leetcode, projects } from "./projects";
+import { email, projects } from "./projects";
 
 const pages = ["projects", "about", "experience", "contact"];
 const routes = [
@@ -14,20 +15,16 @@ const routes = [
   ...pages.map((p) => "/" + p),
   ...projects.map((p) => "/projects/" + p.slug),
 ];
-const socials = [
-  ["GitHub", github],
-  ["LinkedIn", linkedin],
-  ["LeetCode", leetcode],
-  ["Email", "mailto:" + email],
-];
-const profile = [
-  ["Name", "Kartikey Saxena"],
-  ["Role", "Java Backend Developer"],
-  ["Location", "Bareilly, India"],
-  ["Education", "B.Tech CSE · SMVDU ’27"],
-  ["Stack", "Java · Spring Boot · PostgreSQL"],
-];
-
+import {
+  profile,
+  socials,
+  profileLength,
+  socialLength,
+  profileStart,
+  socialCommandStart,
+  socialStart,
+  end,
+} from "./transcript";
 function resolve(path, arg = "") {
   if (["", "~", "home", "/home"].includes(arg)) return "/";
   const target = arg.replace(/^~\//, "/");
@@ -42,28 +39,82 @@ function resolve(path, arg = "") {
   if (pages.includes(arg)) return "/" + arg;
 }
 
-function Profile() {
+function Typed({ text, count }) {
+  if (count < 0) return null;
+  if (count >= text.length) return text;
+  return <span className="typing">{text.slice(0, count)}</span>;
+}
+
+function Profile({ count = profileLength }) {
   return (
     <dl>
-      {profile.map(([label, value]) => (
-        <div key={label}>
-          <dt>{label}</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
+      {profile.map(([label, value], i) => {
+        const start = profile
+          .slice(0, i)
+          .reduce((n, [k, v]) => n + k.length + v.length, 0);
+        if (count < start) return null;
+        return (
+          <div key={label}>
+            <dt>
+              <Typed text={label} count={count - start} />
+            </dt>
+            <dd>
+              <Typed text={value} count={count - start - label.length} />
+            </dd>
+          </div>
+        );
+      })}
     </dl>
   );
 }
-function SocialLinks() {
+function SocialLinks({ count = socialLength }) {
   return (
     <div className="handles">
-      {socials.map(([label, href]) => (
-        <a key={label} href={href} target="_blank" rel="noreferrer">
-          {label}
-          <ArrowUpRight size={13} />
-        </a>
-      ))}
+      {socials.map(([label, href], i) => {
+        const n =
+          count -
+          socials.slice(0, i).reduce((sum, [key]) => sum + key.length, 0);
+        if (n < 0) return null;
+        return (
+          <a
+            key={label}
+            href={href}
+            aria-label={label}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <Typed text={label} count={n} />
+            {n >= label.length && <ArrowUpRight size={13} />}
+          </a>
+        );
+      })}
     </div>
+  );
+}
+function Reply({ result, animate }) {
+  const length =
+    typeof result === "string"
+      ? result.length
+      : result.type === Profile
+        ? profileLength
+        : socialLength;
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!animate) return;
+    const start = performance.now();
+    const timer = setInterval(() => {
+      const n = Math.floor((performance.now() - start) / 15);
+      setCount(n);
+      if (n >= length) clearInterval(timer);
+    }, 16);
+    return () => clearInterval(timer);
+  }, [animate, length]);
+  if (!animate || count >= length) return result;
+  if (typeof result === "string") return <Typed text={result} count={count} />;
+  return result.type === Profile ? (
+    <Profile count={count} />
+  ) : (
+    <SocialLinks count={count} />
   );
 }
 function Prompt({ path }) {
@@ -77,7 +128,7 @@ function Prompt({ path }) {
 function answer(cmd, path) {
   switch (cmd) {
     case "help":
-      return "ls · pwd · cd projects · cd .. · cd ~ · whoami · cat socials · stack · email · clear · reset";
+      return "ls · pwd · cd projects · cd .. · cd ~ · whoami · cat socials · email · clear · reset";
     case "pwd":
       return path;
     case "ls":
@@ -98,8 +149,6 @@ function answer(cmd, path) {
       return <SocialLinks />;
     case "email":
       return email;
-    case "stack":
-      return "Java / Spring Boot / PostgreSQL / Redis / Python / React";
     default:
       return "Command not found. Type help for commands.";
   }
@@ -123,7 +172,7 @@ export default function Terminal({ expanded, onToggle, session }) {
     cursor = useRef(history.length),
     timer = useRef(null);
   const [pending, setPending] = useState(false);
-  const ready = step >= 40;
+  const ready = step >= end;
   const quick =
     path === "/"
       ? pages.map((p) => "cd " + p)
@@ -135,12 +184,20 @@ export default function Terminal({ expanded, onToggle, session }) {
         ];
   useEffect(() => () => clearInterval(timer.current), []);
   useEffect(() => {
-    if (log.length) output.current.scrollTop = output.current.scrollHeight;
+    if (!log.length) return;
+    const area = output.current;
+    const follow = () => {
+      area.scrollTop = area.scrollHeight;
+    };
+    const resize = new ResizeObserver(follow);
+    resize.observe(area.lastElementChild);
+    follow();
+    return () => resize.disconnect();
   }, [log]);
   function run(raw) {
     const cmd = raw.trim().toLowerCase().replace(/\s+/g, " ");
     if (!cmd) return;
-    setStep(40);
+    setStep(end);
     setHistory([...history, cmd]);
     cursor.current = history.length + 1;
     const [verb, arg, ...extra] = cmd.split(" ");
@@ -183,12 +240,8 @@ export default function Terminal({ expanded, onToggle, session }) {
   return (
     <div className="shell">
       <div className="chrome">
-        <div className="lights">
-          <i />
-          <i />
-          <i />
-        </div>
         <div className="title">
+          <TerminalIcon size={16} aria-hidden="true" />
           kartikey@portfolio: {path === "/" ? "~" : "~" + path}
         </div>
         <button
@@ -208,21 +261,23 @@ export default function Terminal({ expanded, onToggle, session }) {
                   {"whoami".slice(0, step)}
                 </strong>
                 {!ready && (
-                  <button className="skip" onClick={() => setStep(40)}>
+                  <button className="skip" onClick={() => setStep(end)}>
                     Skip <FastForward size={13} />
                   </button>
                 )}
               </div>
-              {step > 6 && <Profile />}
-              {step >= 22 && (
+              {step >= profileStart && <Profile count={step - profileStart} />}
+              {step >= socialCommandStart && (
                 <div className="command">
                   <Prompt path={path} />
-                  <strong className={step <= 33 ? "typing" : ""}>
-                    {"cat socials".slice(0, step - 22)}
+                  <strong className={step < socialStart ? "typing" : ""}>
+                    {"cat socials".slice(0, step - socialCommandStart)}
                   </strong>
                 </div>
               )}
-              {step > 33 && <SocialLinks />}
+              {step >= socialStart && (
+                <SocialLinks count={step - socialStart} />
+              )}
             </>
           )}
           <div aria-live="polite">
@@ -232,7 +287,10 @@ export default function Terminal({ expanded, onToggle, session }) {
                   <Prompt path={path} />
                   {cmd}
                 </div>
-                {result}
+                <Reply
+                  result={result}
+                  animate={!reduced && i === log.length - 1}
+                />
               </div>
             ))}
           </div>
@@ -247,7 +305,7 @@ export default function Terminal({ expanded, onToggle, session }) {
           <Prompt path={path} />
           <input
             ref={input}
-            onFocus={() => setStep(40)}
+            onFocus={() => setStep(end)}
             readOnly={pending}
             aria-label="Terminal command"
             placeholder="Type a command or try help"

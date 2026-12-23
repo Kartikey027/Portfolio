@@ -1,3 +1,4 @@
+import { end } from "./transcript";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -152,7 +153,7 @@ export default function App({ path }) {
   const toggle = useCallback(() => {
     if (dialog.current.open) dialog.current.close();
     else {
-      setStep(40);
+      setStep(end);
       setExpanded(true);
       dialog.current.showModal();
     }

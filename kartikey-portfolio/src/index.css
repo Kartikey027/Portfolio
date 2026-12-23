@@ -296,22 +296,6 @@ p {
   border-bottom: 1px solid var(--line);
   padding: 15px 19px;
 }
-.lights {
-  display: flex;
-  gap: 7px;
-}
-.lights i {
-  width: 10px;
-  height: 10px;
-  background: #fa7667;
-  border-radius: 50%;
-}
-.lights i + i {
-  background: #fbd161;
-}
-.lights i:last-child {
-  background: #4cdf90;
-}
 .chrome button {
   padding-left: 28px;
 }
@@ -805,7 +789,7 @@ footer,
   font-weight: 400;
 }
 .shell .output {
-  height: 282px;
+  height: 225px;
 }
 .command {
   min-height: 23px;
@@ -909,7 +893,7 @@ dialog .output {
     font-size: 12px;
   }
   .shell .output {
-    height: 276px;
+    height: 245px;
   }
   .shell .handles {
     gap: 6px 10px;
@@ -928,28 +912,23 @@ dialog .output {
   .shell {
     font-size: 11px;
   }
-  .shell .output {
-    height: 280px;
-  }
 }
 .shell .quick {
   justify-content: flex-start;
 }
-@media (min-width: 1101px) {
-  .shell .output {
-    height: 260px;
-  }
-}
-@media (max-width: 490px) {
-  .shell .output {
-    height: 245px;
-  }
-}
 dialog .shell .output {
   height: min(46svh, 380px);
 }
-@media (max-width: 375px) {
-  .shell .output {
-    height: 280px;
-  }
+.chrome .title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 85%;
+}
+.chrome .title svg {
+  flex: none;
+  color: var(--mint);
+}
+.shell span.typing {
+  color: inherit;
 }
