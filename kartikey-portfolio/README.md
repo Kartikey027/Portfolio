@@ -1,16 +1,7 @@
-# React + Vite
+# Kartikey Saxena’s portfolio
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React and Vite portfolio with a procedural Canvas particle field, project archive, and keyboard terminal. Use Ctrl+K or Cmd+K to open the terminal and type help.
 
-Currently, two official plugins are available:
+Run npm ci and npm run dev from this directory using Node 24. Run npm run lint and npm run build before deploying. For Vercel, set the project root to kartikey-portfolio and use the Vite preset. The routing fallback preserves links to the previous project pages.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+The project list and contact URLs live in src/projects.js. The public résumé in public/Kartikey-Saxena.pdf omits the private phone number.
