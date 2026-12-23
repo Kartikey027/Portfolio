@@ -1,102 +1,151 @@
-import { useEffect, useRef } from "react";
+import { useRef, useEffect } from "react";
 
-export default function Field({ paused }) {
-  const canvas = useRef(null),
-    time = useRef(0);
+// Sample a tube around a trefoil curve, with a depth buffer per character.
+function sculpture() {
+  const { sin, cos, hypot, PI } = Math;
+  const points = [];
+  for (let i = 0; i < 480; i++) {
+    const a = (2 * PI * i) / 480,
+      r = 1.76 + 0.64 * cos(3 * a),
+      dr = -1.92 * sin(3 * a);
+    const x = r * cos(2 * a),
+      y = r * sin(2 * a),
+      z = 0.85 * sin(3 * a);
+    const dx = dr * cos(2 * a) - 2 * y,
+      dy = dr * sin(2 * a) + 2 * x,
+      dz = 2.55 * cos(3 * a);
+    const len = hypot(dx, dy, dz),
+      l = hypot(dx, dy);
+    for (let j = 0; j < 80; j++) {
+      const b = (j * PI) / 40;
+      const u = (cos(b) * dy) / l + (sin(b) * dx * dz) / (len * l);
+      const v = (-cos(b) * dx) / l + (sin(b) * dy * dz) / (len * l);
+      const w = (-sin(b) * l) / len;
+      points.push([x + 0.52 * u, y + 0.52 * v, z + 0.52 * w, u, v, w]);
+    }
+  }
+  return points;
+}
+
+export function Sculpture({ paused }) {
+  const ref = useRef(null);
   useEffect(() => {
-    const el = canvas.current,
-      c = el.getContext("2d");
-    const { sin, cos, PI } = Math;
-    let seed = 52;
-    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const dust = Array.from({ length: 2200 }, () => [
-      random() * 960 - 480,
-      random() * 960 - 480,
-      random() ** 4,
-    ]);
-    const mesh = [];
-    for (let i = 1; i < 158; i++) {
-      const b = (PI * i) / 158;
-      for (let j = 0; j < Math.floor(344 * sin(b)); j++) {
-        const a = (2 * PI * j) / Math.floor(344 * sin(b));
-        mesh.push([sin(b) * cos(a), cos(b), sin(b) * sin(a), b, a, random()]);
+    const c = ref.current.getContext("2d");
+    const points = sculpture(),
+      chars = "·:;+=x%#@",
+      colors = [
+        "#147953",
+        "#13a874",
+        "#10c57c",
+        "#13d889",
+        "#2eef96",
+        "#53ffa8",
+        "#89ffc8",
+        "#b3ffe1",
+        "#efffff",
+      ];
+    const depth = new Float32Array(100 * 32),
+      light = new Uint8Array(depth.length);
+    let timer,
+      t = 2.4;
+    function draw() {
+      const a = 0.45 * Math.sin(t),
+        b = 0.37 + 0.56 * Math.cos(0.72 * t);
+      const ca = Math.cos(a),
+        sa = Math.sin(a),
+        cb = Math.cos(b),
+        sb = Math.sin(b);
+      depth.fill(-10);
+      for (const [x, y, z, u, v, w] of points) {
+        const yy = y * ca - z * sa,
+          zz = y * sa + z * ca,
+          Z = zz * cb - x * sb;
+        const k =
+          Math.floor(16 + yy * 5.2) * 100 +
+          Math.floor(50 + (x * cb + zz * sb) * 10.4);
+        if (Z <= depth[k]) continue;
+        depth[k] = Z;
+        const n = (v * sa + w * ca) * cb - u * sb;
+        light[k] = Math.max(
+          0,
+          Math.min(
+            8,
+            Math.round(2.2 + 4 * n - 3 * (v * ca - w * sa) - 2 * u + 0.44 * Z),
+          ),
+        );
       }
+      c.clearRect(0, 0, 1200, 768);
+      c.font = "bold 20px monospace";
+      for (let i = 0; i < depth.length; i++)
+        if (depth[i] > -10) {
+          c.fillStyle = colors[light[i]];
+          c.fillText(
+            chars[light[i]],
+            (i % 100) * 12,
+            Math.floor(i / 100) * 24 + 20,
+          );
+        }
+      t += 0.035;
     }
-    const palette = Array.from(
-      { length: 48 },
-      (_, i) =>
-        "rgb(" +
-        Math.max(2, i * 6 - 133) +
-        "," +
-        Math.floor(13 + i * 4.6) +
-        "," +
-        Math.min(255, 38 + i * 9) +
-        ")",
-    );
-    let frame,
-      last = -100,
-      visible = false;
-    function draw(now) {
-      if (!paused && visible) frame = requestAnimationFrame(draw);
-      if (now - last < 40) return;
-      if (!paused) time.current += Math.min(now - last, 60) * 0.00032;
-      last = now;
-      const t = time.current,
-        angle = 0.78 + 0.24 * sin(t * 0.63),
-        sc = el.width / 960;
-      c.setTransform(sc, 0, 0, sc, el.width / 2, el.height / 2);
-      c.clearRect(-480, -480, 960, 960);
-      c.globalCompositeOperation = "lighter";
-      for (const [x, y, q] of dust) {
-        const r = Math.hypot(x, y);
-        if (r < 256 || r > 478) continue;
-        c.fillStyle =
-          palette[Math.floor((4 + q * 36) * Math.min(1, (480 - r) / 140))];
-        const size = 0.8 + q * 1.7;
-        c.fillRect(x, y + 7 * sin(t + q * 11), size, size);
-      }
-      c.rotate(-0.44);
-      for (const [x, y, z, b, a, q] of mesh) {
-        // Corrugate each latitude, then tilt the surface towards the viewer.
-        const wave = sin(3 * a + t + 4 * y) * (1 - y * y);
-        const ripple = sin(b * 9 + wave * 3 + t + z * 3);
-        const r =
-          285 + 24 * wave + 14 * ripple + 9 * sin(5 * a - t * 2) * (1 - y * y);
-        const yy = y * r + wave * 40 + 14 * sin(x * 6 + t * 2);
-        const Y = yy * cos(angle) - z * r * sin(angle),
-          Z = yy * sin(angle) + z * r * cos(angle);
-        const band = (0.5 + 0.5 * cos(b * 12 + wave * 2 + t)) ** 3;
-        const power =
-          (0.37 + band * 0.73 + q * 0.23) *
-          (Z < 0 ? 0.32 : 1) *
-          (0.8 + 0.22 * ripple);
-        c.fillStyle = palette[Math.min(47, Math.floor(power * 40))];
-        const size = 1.1 + q * 1.25 + power * 0.94;
-        c.fillRect(x * r, Y, size, size);
-        if (q > 0.978) c.fillRect(x * r * 1.1, Y * 1.1, size * 0.7, size * 0.7);
-      }
-    }
-    function restart() {
-      cancelAnimationFrame(frame);
-      el.height = el.width = Math.min(
-        1800,
-        Math.round(el.clientWidth * (window.devicePixelRatio || 1.5) * 1.4),
-      );
-      last = -100;
-      draw(performance.now());
-    }
-    const io = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      restart();
-    });
-    io.observe(el);
-    window.addEventListener("resize", restart);
-    restart();
-    return () => {
-      cancelAnimationFrame(frame);
-      io.disconnect();
-      window.removeEventListener("resize", restart);
-    };
+    draw();
+    if (!paused) timer = setInterval(draw, 65);
+    return () => clearInterval(timer);
   }, [paused]);
-  return <canvas aria-hidden="true" ref={canvas} />;
+  return (
+    <canvas
+      className="ascii"
+      ref={ref}
+      width="1200"
+      height="768"
+      aria-hidden="true"
+    />
+  );
+}
+
+export function Landscape() {
+  return (
+    <svg
+      className="land"
+      viewBox="0 0 1440 300"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      {Array.from({ length: 56 }, (_, i) => {
+        const t = i / 55;
+        return (
+          <path
+            key={i}
+            d={`M-10 ${50 + t * 230} C240 ${260 - t * 120} 360 ${56 + t * 370} 680 ${180 + t * 88} S1050 ${-60 + 450 * t} 1450 ${130 - t * 120}`}
+            stroke="currentColor"
+            strokeDasharray="1.6 4"
+            opacity={0.14 + 0.6 * (1 - t) ** 2}
+            fill="none"
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
+export function Glyph({ index }) {
+  return (
+    <svg className="glyph" viewBox="-170 -95 340 190" aria-hidden="true">
+      {Array.from({ length: 52 }, (_, i) => {
+        const a = (i * Math.PI) / 26;
+        return (
+          <ellipse
+            key={i}
+            rx={31 + (index % 4) * 6}
+            ry={12 + 6 * Math.cos(a * 3)}
+            cx={78 * Math.cos(a)}
+            cy={37 * Math.sin(a * (1 + (index % 3)))}
+            transform={`rotate(${((index % 5) - 2) * 11}) rotate(${i * (3.46 + (index % 4) * 3.46)} ${78 * Math.cos(a)} ${37 * Math.sin(a * (1 + (index % 3)))})`}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth=".85"
+          />
+        );
+      })}
+    </svg>
+  );
 }
