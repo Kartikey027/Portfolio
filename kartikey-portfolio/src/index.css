@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-bg-base: #080b0a;
+  --color-bg-elevated: #0d1210;
+  --color-bg-surface: #121916;
+  --color-accent: #00e676;
+  --color-accent-secondary: #80cbc4;
+  --color-text-primary: #e8f0eb;
+  --color-text-secondary: #8fa196;
+  --color-text-muted: #788b80;
+  --color-border-subtle: rgba(0, 230, 118, 0.12);
+  --color-border-active: rgba(0, 230, 118, 0.36);
+}
+
+@layer base {
+  html {
+    background-color: #080b0a;
+    color: #e8f0eb;
+    font-family: var(--font-sans);
+    color-scheme: dark;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    background-color: #080b0a;
+    color: #e8f0eb;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    background-color: rgba(0, 230, 118, 0.22);
+    color: #e8f0eb;
+  }
+}
+
+@keyframes grid-drift {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 48px 48px;
+  }
+}
+
+.workspace-grid {
+  background-image:
+    linear-gradient(to right, rgba(0, 230, 118, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 230, 118, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+  animation: grid-drift 36s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-grid {
+    animation: none;
+  }
+  .terminal-cursor {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+@keyframes cursor-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.terminal-cursor {
+  animation: cursor-blink 1.05s steps(1, end) infinite;
+}
