@@ -13,13 +13,13 @@ export function useSession(path) {
     () => false,
   );
   const [step, setStep] = useState(path === "/" ? 0 : 40);
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(path !== "/");
   useEffect(() => {
     const station = document.querySelector(".station");
     if (!station) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
+        if (entry.intersectionRatio >= 0.4) {
           setVisible(true);
           observer.disconnect();
         }

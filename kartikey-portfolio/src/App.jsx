@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -148,14 +148,15 @@ export default function App({ path }) {
   const session = useSession(path);
   const dialog = useRef(null),
     [expanded, setExpanded] = useState(false);
-  function toggle() {
+  const { setStep } = session;
+  const toggle = useCallback(() => {
     if (dialog.current.open) dialog.current.close();
     else {
-      session.setStep(40);
+      setStep(40);
       setExpanded(true);
       dialog.current.showModal();
     }
-  }
+  }, [setStep]);
   useEffect(() => {
     if (
       active === "Home" &&
@@ -174,7 +175,7 @@ export default function App({ path }) {
     }
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
-  }, [active]);
+  }, [active, toggle]);
   useEffect(() => {
     if (expanded) dialog.current.querySelector("input")?.focus();
   }, [expanded]);
