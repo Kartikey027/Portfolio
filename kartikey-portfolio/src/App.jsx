@@ -145,12 +145,13 @@ export default function App({ path }) {
   const next = sections[(sections.indexOf(active) + 1) % sections.length];
   const [menu, setMenu] = useState(false),
     [copied, setCopied] = useState(false);
-  const session = useSession();
+  const session = useSession(path);
   const dialog = useRef(null),
     [expanded, setExpanded] = useState(false);
   function toggle() {
     if (dialog.current.open) dialog.current.close();
     else {
+      session.setStep(40);
       setExpanded(true);
       dialog.current.showModal();
     }
